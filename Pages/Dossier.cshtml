@@ -1,0 +1,53 @@
+@page "{id:int}"
+@model DossierModel
+@{
+    var p = Model.Patient;
+    ViewData["Title"] = $"Dossier de {p.NomComplet}";
+}
+<div class="entete">
+    <div>
+        <h1>@p.NomComplet</h1>
+        <p>@p.Age ans, né(e) le @p.DateNaissance.ToString("dd/MM/yyyy"). Téléphone : @(string.IsNullOrWhiteSpace(p.Telephone) ? "non renseigné" : p.Telephone)</p>
+    </div>
+    <a class="button secondary" asp-page="/Patients">Mes patients</a>
+</div>
+@foreach (var r in Model.ACompleter)
+{
+    <section class="panel ligne">
+        <p><strong>@r.Date.ToString("dddd d MMMM yyyy 'à' HH:mm")</strong><br />@r.Motif</p>
+        <a class="button" asp-page="/Consultation" asp-route-id="@r.Id">Enregistrer la consultation</a>
+    </section>
+}
+<h2>Historique des consultations</h2>
+@if (Model.Visites.Count == 0)
+{
+    <p class="vide">Aucune consultation enregistrée pour ce patient.</p>
+}
+@foreach (var v in Model.Visites)
+{
+    var c = v.Consultation;
+    var mienne = v.Medecin.Id == User.MedecinId();
+    <article class="visite">
+        <header>
+            <h3>@v.RendezVous.Date.ToString("d MMMM yyyy")</h3>
+            <p>@v.RendezVous.Motif, avec @(mienne ? "vous" : $"{v.Medecin.NomComplet} ({v.Medecin.Specialite})")@(c.ModifieeLe is { } m ? $". Corrigée le {m:dd/MM/yyyy à HH:mm}" : "")</p>
+        </header>
+        <dl>
+            <dt>Diagnostic</dt><dd>@c.Diagnostic</dd>
+            @if (!string.IsNullOrWhiteSpace(c.Observations)) { <dt>Observations</dt><dd>@c.Observations</dd> }
+            @if (!string.IsNullOrWhiteSpace(c.Conseils)) { <dt>Conseils</dt><dd>@c.Conseils</dd> }
+            @if (c.Lignes.Count > 0)
+            {
+                <dt>Ordonnance</dt>
+                <dd><ul>@foreach (var l in c.Lignes) { <li><strong>@l.Medicament</strong> : @l.Posologie@(string.IsNullOrWhiteSpace(l.Duree) ? "" : $", {l.Duree}")</li> }</ul></dd>
+            }
+        </dl>
+        @if (mienne)
+        {
+            <div class="actions">
+                @if (c.Lignes.Count > 0) { <a class="button" asp-page="/Ordonnance" asp-route-id="@c.RendezVousId">Imprimer l’ordonnance</a> }
+                <a class="button secondary" asp-page="/Consultation" asp-route-id="@c.RendezVousId">Corriger</a>
+            </div>
+        }
+    </article>
+}

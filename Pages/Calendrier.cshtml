@@ -1,0 +1,74 @@
+@page
+@model CalendrierModel
+@{
+    ViewData["Title"] = User.EstMedecin() ? "Mon calendrier" : "Calendrier";
+    var samedi = Model.Lundi.AddDays(Model.Jours.Count - 1);
+    // Le lien garde le médecin choisi ; pour un médecin connecté, il n'est pas nécessaire.
+    int? choix = User.EstMedecin() ? null : Model.Medecin?.Id;
+    string Iso(DateTime d) => d.ToString("yyyy-MM-dd");
+}
+<div class="entete">
+    <div>
+        <h1>@ViewData["Title"]</h1>
+        <p>Semaine du @Model.Lundi.ToString(Model.Lundi.Year == samedi.Year ? "d MMMM" : "d MMMM yyyy") au @samedi.ToString("d MMMM yyyy")@(Model.Liste.Count switch { 0 => ", aucun rendez-vous", 1 => ", 1 rendez-vous", var n => $", {n} rendez-vous" })</p>
+    </div>
+    @if (User.PeutGererAccueil() && Model.Medecin is not null) { <a class="button" asp-page="/RendezVous" asp-route-ajouter="true" asp-route-medecin="@Model.Medecin.Id">Planifier un rendez-vous</a> }
+</div>
+@if (Model.Medecin is null)
+{
+    <p class="vide">@(User.EstMedecin() ? "Votre compte n’est lié à aucune fiche de médecin. Contactez un administrateur." : "Ajoutez un médecin pour afficher son calendrier.")</p>
+    return;
+}
+<div class="ligne commandes">
+    <nav class="semaines" aria-label="Changer de semaine">
+        <a class="button secondary" asp-page="/Calendrier" asp-route-medecin="@choix" asp-route-semaine="@Iso(Model.Lundi.AddDays(-7))">Semaine précédente</a>
+        <a class="button secondary" asp-page="/Calendrier" asp-route-medecin="@choix">Cette semaine</a>
+        <a class="button secondary" asp-page="/Calendrier" asp-route-medecin="@choix" asp-route-semaine="@Iso(Model.Lundi.AddDays(7))">Semaine suivante</a>
+    </nav>
+    @if (!User.EstMedecin())
+    {
+        <form method="get" asp-page="/Calendrier" class="choix">
+            <input type="hidden" name="semaine" value="@Iso(Model.Lundi)" />
+            <label for="medecin">Médecin</label>
+            <select id="medecin" name="medecin">
+                @foreach (var m in Model.Data.Medecins.OrderBy(m => m.Nom)) { <option value="@m.Id" selected="@(m.Id == Model.Medecin.Id)">@m.NomComplet (@m.Specialite)</option> }
+            </select>
+            <button class="secondary">Afficher</button>
+        </form>
+    }
+</div>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Calendrier de @Model.Medecin.NomComplet"><table class="planning semaine">
+    <thead><tr><th><span class="invisible">Heure</span></th>@foreach (var j in Model.Jours) { <th scope="col" class="@(j == DateTime.Today ? "maintenant" : null)">@j.ToString("ddd d MMM")</th> }</tr></thead>
+    <tbody>
+    @for (var h = Model.PremiereHeure; h <= Model.DerniereHeure; h++)
+    {
+        <tr>
+            <th scope="row">@h h</th>
+            @foreach (var j in Model.Jours)
+            {
+                var creneaux = Model.Liste.Where(r => r.Date.Date == j && r.Date.Hour == h).ToList();
+                var debut = j.AddHours(h);
+                <td class="@(j == DateTime.Today ? "maintenant" : null)">
+                @foreach (var r in creneaux)
+                {
+                    var nom = Model.Data.Patients.FirstOrDefault(p => p.Id == r.PatientId)?.NomComplet;
+                    var fait = r.Statut == Statuts.Termine;
+                    <div class="creneau @(fait ? "fait" : null)">
+                        <b>@r.Date.ToString("HH:mm")</b>
+                        @if (User.PeutConsulter(r)) { <a asp-page="/Consultation" asp-route-id="@r.Id" aria-label="Enregistrer la consultation de @nom">@nom</a> }
+                        else if (fait && User.EstMedecin()) { <a asp-page="/Dossier" asp-route-id="@r.PatientId" aria-label="Dossier de @nom">@nom</a> }
+                        else { @nom }
+                        <small>@r.Motif</small>
+                        @if (fait) { <small>Terminé</small> }
+                    </div>
+                }
+                @if (creneaux.Count == 0 && debut > DateTime.Now && User.PeutGererAccueil())
+                {
+                    <a class="libre" asp-page="/RendezVous" asp-route-ajouter="true" asp-route-medecin="@Model.Medecin.Id" asp-route-date="@debut.ToString("yyyy-MM-ddTHH:mm")" aria-label="Planifier le @debut.ToString("dddd d MMMM") à @h h">Planifier</a>
+                }
+                </td>
+            }
+        </tr>
+    }
+    </tbody>
+</table></div>

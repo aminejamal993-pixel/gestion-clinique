@@ -1,0 +1,10 @@
+@model List<Barre>
+@{ var max = Math.Max(1, Model.Select(b => b.Valeur).DefaultIfEmpty().Max()); }
+<table class="barres">
+    <tbody>
+    @foreach (var b in Model)
+    {
+        <tr><th scope="row">@b.Nom</th><td><i style="width:@(100 * b.Valeur / max)%"></i></td><td>@b.Valeur <small>(@b.Pourcentage %)</small></td></tr>
+    }
+    </tbody>
+</table>

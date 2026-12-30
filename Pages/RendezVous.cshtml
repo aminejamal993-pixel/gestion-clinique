@@ -1,0 +1,59 @@
+@page
+@model RendezVousModel
+@{
+    ViewData["Title"] = User.EstMedecin() ? "Mes rendez-vous" : "Rendez-vous";
+    ViewData["Data"] = Model.Data;
+    ViewData["Actions"] = true;
+    ViewData["Vide"] = Model.ACompleter ? "Tous vos comptes rendus sont à jour." : Model.Tous ? "Aucun rendez-vous enregistré." : "Aucun rendez-vous à venir.";
+}
+<div class="entete">
+    <h1>@ViewData["Title"]</h1>
+    @if (User.PeutGererAccueil() && !Model.Formulaire) { <a class="button" asp-page="/RendezVous" asp-route-ajouter="true">Planifier un rendez-vous</a> }
+</div>
+@if (Model.AAnnuler is { } cible)
+{
+    <section class="panel">
+        <h2>Annuler ce rendez-vous ?</h2>
+        <p>@Model.Data.Patients.FirstOrDefault(p => p.Id == cible.PatientId)?.NomComplet avec @Model.Data.Medecins.FirstOrDefault(m => m.Id == cible.MedecinId)?.NomComplet, le @cible.Date.ToString("dddd d MMMM yyyy 'à' HH:mm"). Le créneau redeviendra libre.</p>
+        <form method="post" asp-page-handler="Annuler" class="actions">
+            <input type="hidden" name="id" value="@cible.Id" />
+            <button class="danger">Annuler le rendez-vous</button>
+            <a class="button secondary" asp-page="/RendezVous">Conserver le rendez-vous</a>
+        </form>
+    </section>
+}
+@if (Model.Formulaire)
+{
+    <section class="panel">
+        <h2>Planifier un rendez-vous</h2>
+        <form method="post" asp-page="/RendezVous">
+            <div asp-validation-summary="All" class="errors"></div>
+            <div class="fields">
+                <label>Patient
+                    <select asp-for="Saisie.PatientId" required>
+                        <option value="">Choisir un patient</option>
+                        @foreach (var p in Model.Data.Patients.OrderBy(p => p.Nom)) { <option value="@p.Id">@p.NomComplet</option> }
+                    </select>
+                </label>
+                <label>Médecin
+                    <select asp-for="Saisie.MedecinId" required>
+                        <option value="">Choisir un médecin</option>
+                        @foreach (var m in Model.Data.Medecins.OrderBy(m => m.Nom)) { <option value="@m.Id">@m.NomComplet (@m.Specialite)</option> }
+                    </select>
+                </label>
+                <label>Date et heure <input asp-for="Saisie.Date" type="datetime-local" asp-format="{0:yyyy-MM-ddTHH:mm}" required /></label>
+                <label>Motif <input asp-for="Saisie.Motif" maxlength="120" required /></label>
+            </div>
+            <div class="actions">
+                <button>Planifier le rendez-vous</button>
+                <a class="button secondary" asp-page="/RendezVous">Fermer</a>
+            </div>
+        </form>
+    </section>
+}
+<nav class="filtre" aria-label="Rendez-vous affichés">
+    <a asp-page="/RendezVous" aria-current="@(Model.Tous || Model.ACompleter ? null : "true")">À venir</a>
+    @if (User.EstMedecin()) { <a asp-page="/RendezVous" asp-route-aCompleter="true" aria-current="@(Model.ACompleter ? "true" : null)">Comptes rendus à écrire</a> }
+    <a asp-page="/RendezVous" asp-route-tous="true" aria-current="@(Model.Tous ? "true" : null)">Tous</a>
+</nav>
+<partial name="_RendezVousTable" model="Model.Liste" />

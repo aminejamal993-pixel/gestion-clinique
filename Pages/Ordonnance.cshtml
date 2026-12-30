@@ -1,0 +1,27 @@
+@page "{id:int}"
+@model OrdonnanceModel
+@{ ViewData["Title"] = $"Ordonnance de {Model.Patient.NomComplet}"; }
+<div class="entete ecran">
+    <h1>Ordonnance</h1>
+    <div class="actions">
+        <button type="button" onclick="window.print()">Imprimer</button>
+        <a class="button secondary" asp-page="/Dossier" asp-route-id="@Model.Patient.Id">Retour au dossier</a>
+    </div>
+</div>
+<article class="feuille">
+    <header>
+        <div><strong>Dr @Model.Medecin.NomComplet</strong><br />@Model.Medecin.Specialite</div>
+        <div>Le @Model.Consultation.RendezVous!.Date.ToString("d MMMM yyyy")</div>
+    </header>
+    <p class="destinataire"><strong>@Model.Patient.NomComplet</strong><br />Date de naissance : @Model.Patient.DateNaissance.ToString("dd/MM/yyyy") (@Model.Patient.Age ans)</p>
+    <h2>Ordonnance</h2>
+    <ol>
+        @foreach (var l in Model.Consultation.Lignes)
+        {
+            <li><strong>@l.Medicament</strong><br />@l.Posologie@(string.IsNullOrWhiteSpace(l.Duree) ? "" : $", {l.Duree}")</li>
+        }
+    </ol>
+    @if (!string.IsNullOrWhiteSpace(Model.Consultation.Conseils)) { <p class="conseils">@Model.Consultation.Conseils</p> }
+    <div class="signature">Signature et cachet</div>
+    <footer>Projet pédagogique, données fictives. Document sans valeur médicale.</footer>
+</article>

@@ -1,0 +1,46 @@
+@model Statistiques
+@{
+    // Graphiques en HTML et CSS : aucune bibliothèque, aucun accès à Internet.
+    var periode = $"du {Model.Debut:d MMMM yyyy} au {Model.Fin:d MMMM yyyy}";
+    string Rdv(int n) => n + " rendez-vous";
+}
+<h2>Statistiques</h2>
+@if (Model.Total == 0)
+{
+    <p class="vide">Aucun rendez-vous @periode. Les graphiques apparaîtront avec le premier rendez-vous.</p>
+    return;
+}
+<p class="muted">@(User.EstMedecin() ? "Vos rendez-vous" : "Rendez-vous de la clinique") @periode.</p>
+<div class="graphiques">
+    <figure class="graphique large">
+        <figcaption>Rendez-vous par semaine<small>Hors rendez-vous annulés, par semaine commençant le lundi</small></figcaption>
+        <ol class="colonnes">
+        @foreach (var s in Model.ParSemaine)
+        {
+            <li class="@(s.EnCours ? "en-cours" : null)" tabindex="0">
+                <span class="colonne"><b>@s.Prevus</b><i style="height:@(150 * s.Prevus / Model.MaxSemaine)px"></i></span>
+                <span class="etiquette">@s.Debut.ToString("d MMM")@if (s.EnCours) { <small>en cours</small> }</span>
+                <span class="bulle">Semaine du @s.Debut.ToString("d MMMM")<br />@Rdv(s.Prevus), @(s.Annules < 2 ? $"{s.Annules} annulé" : $"{s.Annules} annulés")</span>
+            </li>
+        }
+        </ol>
+    </figure>
+    @if (!User.EstMedecin())
+    {
+        <figure class="graphique">
+            <figcaption>Rendez-vous par médecin<small>Hors rendez-vous annulés</small></figcaption>
+            @await Html.PartialAsync("_Barres", Model.ParMedecin)
+        </figure>
+    }
+    <figure class="graphique">
+        <figcaption>Rendez-vous par statut<small>@Rdv(Model.Total) au total</small></figcaption>
+        @await Html.PartialAsync("_Barres", Model.ParStatut)
+    </figure>
+</div>
+<details class="chiffres-semaine">
+    <summary>Voir les chiffres par semaine</summary>
+    <div class="table-wrap"><table>
+        <thead><tr><th scope="col">Semaine du</th><th scope="col">Rendez-vous</th><th scope="col">Annulés</th></tr></thead>
+        <tbody>@foreach (var s in Model.ParSemaine) { <tr><td>@s.Debut.ToString("d MMMM yyyy")</td><td>@s.Prevus</td><td>@s.Annules</td></tr> }</tbody>
+    </table></div>
+</details>

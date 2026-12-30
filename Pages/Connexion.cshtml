@@ -1,0 +1,22 @@
+@page
+@model ConnexionModel
+@{ ViewData["Title"] = "Connexion"; }
+<div class="acces">
+    <div class="acces-titre">
+        <h1>Gestion de clinique</h1>
+        <p>Patients, médecins et rendez-vous, avec un accès adapté à chaque rôle.</p>
+        <ul class="roles" aria-hidden="true"><li class="administrateur">Administrateur</li><li class="secretaire">Secrétaire</li><li class="medecin">Médecin</li></ul>
+    </div>
+    <section>
+        <h2>Connexion</h2>
+        <form method="post">
+            <div asp-validation-summary="All" class="errors"></div>
+            <div class="fields une">
+                <label>Nom d’utilisateur <input asp-for="Nom" autocomplete="username" autocapitalize="none" required autofocus /></label>
+                <label>Mot de passe <input asp-for="MotDePasse" autocomplete="current-password" required /></label>
+            </div>
+            <div class="actions"><button>Se connecter</button></div>
+        </form>
+        <p class="muted">Compte ou mot de passe oublié : contactez un administrateur.</p>
+    </section>
+</div>

@@ -1,0 +1,43 @@
+@using System.Security.Claims
+@{
+    var connecte = User.Identity?.IsAuthenticated == true;
+    var teinte = User.EstAdministrateur() ? "administrateur" : User.EstMedecin() ? "medecin" : connecte ? "secretaire" : "public";
+    var chemin = ViewContext.RouteData.Values["page"]?.ToString();
+    string? Actif(params string[] pages) => pages.Contains(chemin) ? "page" : null;
+}
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@ViewData["Title"] - Gestion de clinique</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body class="@teinte">
+@if (connecte)
+{
+    <a class="evitement" href="#contenu">Aller au contenu</a>
+    <header class="barre">
+        <a class="marque" asp-page="/Index">Gestion de clinique</a>
+        <nav aria-label="Navigation principale">
+            <a asp-page="/Index" aria-current="@Actif("/Index")">Tableau de bord</a>
+            <a asp-page="/Calendrier" aria-current="@Actif("/Calendrier")">@(User.EstMedecin() ? "Mon calendrier" : "Calendrier")</a>
+            <a asp-page="/RendezVous" aria-current="@Actif("/RendezVous", "/Consultation")">@(User.EstMedecin() ? "Mes rendez-vous" : "Rendez-vous")</a>
+            <a asp-page="/Patients" aria-current="@Actif("/Patients", "/Dossier", "/Ordonnance")">@(User.EstMedecin() ? "Mes patients" : "Patients")</a>
+            <a asp-page="/Medecins" aria-current="@Actif("/Medecins")">Médecins</a>
+            @if (User.EstAdministrateur()) { <a asp-page="/Utilisateurs" aria-current="@Actif("/Utilisateurs")">Utilisateurs</a> }
+        </nav>
+        <div class="session">
+            <a asp-page="/Compte" aria-current="@Actif("/Compte")" aria-label="Mon compte, @User.Identity!.Name"><strong>@User.Identity!.Name</strong><span>@User.FindFirstValue(ClaimTypes.Role)</span></a>
+            <form method="post" asp-page="/Connexion" asp-page-handler="Quitter"><button>Déconnexion</button></form>
+        </div>
+    </header>
+}
+<main id="contenu">
+    @if (TempData["Message"] is string message) { <p class="notice" role="status">@message</p> }
+    @if (TempData["Erreur"] is string erreur) { <p class="notice erreur" role="alert">@erreur</p> }
+    @RenderBody()
+</main>
+</body>
+</html>

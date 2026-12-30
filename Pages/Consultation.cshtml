@@ -1,0 +1,46 @@
+@page "{id:int}"
+@model ConsultationModel
+@{
+    ViewData["Title"] = Model.Correction ? "Corriger la consultation" : "Nouvelle consultation";
+    var p = Model.Patient;
+}
+<div class="entete">
+    <div>
+        <h1>@ViewData["Title"]</h1>
+        <p>@p.NomComplet, @p.Age ans. Rendez-vous du @Model.RendezVous.Date.ToString("dddd d MMMM yyyy 'à' HH:mm"), motif : @Model.RendezVous.Motif</p>
+    </div>
+    <a class="button secondary" asp-page="/Dossier" asp-route-id="@p.Id">Voir le dossier</a>
+</div>
+@* Adresse complète : après « Ajouter un médicament », l’adresse de la page contient ?handler=Ligne. *@
+<form method="post" asp-page="/Consultation" asp-route-id="@Model.RendezVous.Id" asp-page-handler="">
+    <div asp-validation-summary="All" class="errors" role="alert"></div>
+    <section class="panel">
+        <h2>Compte rendu</h2>
+        <div class="fields une">
+            <label>Observations (facultatif) <textarea asp-for="Saisie.Observations" rows="4" maxlength="2000" placeholder="Symptômes, examen, mesures"></textarea></label>
+            <label>Diagnostic <input asp-for="Saisie.Diagnostic" maxlength="500" required /></label>
+            <label>Conseils au patient (facultatif) <textarea asp-for="Saisie.Conseils" rows="2" maxlength="1000"></textarea><small>Imprimés en bas de l’ordonnance</small></label>
+        </div>
+    </section>
+    <section class="panel" id="ordonnance">
+        <h2>Ordonnance</h2>
+        <p class="muted">Laissez les lignes vides si vous ne prescrivez rien. Une ligne vidée est retirée.</p>
+        @for (var i = 0; i < Model.Saisie.Lignes.Count; i++)
+        {
+            <fieldset class="medicament">
+                <legend>Médicament @(i + 1)</legend>
+                <label>Nom et dosage <input asp-for="Saisie.Lignes[i].Medicament" maxlength="120" autocomplete="off" autofocus="@(Model.LigneAjoutee == i)" /></label>
+                <label>Posologie <input asp-for="Saisie.Lignes[i].Posologie" maxlength="200" autocomplete="off" /></label>
+                <label>Durée (facultatif) <input asp-for="Saisie.Lignes[i].Duree" maxlength="60" autocomplete="off" /></label>
+            </fieldset>
+        }
+        @if (Model.Saisie.Lignes.Count < ConsultationModel.LignesMax)
+        {
+            <button class="secondary" asp-page-handler="Ligne" asp-route-id="@Model.RendezVous.Id" formnovalidate>Ajouter un médicament</button>
+        }
+    </section>
+    <div class="actions">
+        <button>@(Model.Correction ? "Enregistrer la correction" : "Enregistrer la consultation")</button>
+        <a class="button secondary" asp-page="/RendezVous">Annuler</a>
+    </div>
+</form>

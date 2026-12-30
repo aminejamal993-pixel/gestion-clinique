@@ -1,0 +1,17 @@
+@page
+@model CompteModel
+@{ ViewData["Title"] = "Mon compte"; }
+<div class="entete"><h1>Mon compte</h1></div>
+<p>Vous êtes connecté en tant que <strong>@User.Identity!.Name</strong>, avec le rôle @User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value.</p>
+<section class="panel etroit">
+    <h2>Changer le mot de passe</h2>
+    <form method="post">
+        <div asp-validation-summary="All" class="errors"></div>
+        <div class="fields une">
+            <label>Mot de passe actuel <input asp-for="Ancien" autocomplete="current-password" required /></label>
+            <label>Nouveau mot de passe <input asp-for="Nouveau" autocomplete="new-password" minlength="@CompteStore.LongueurMinimale" required /><small>Au moins @CompteStore.LongueurMinimale caractères</small></label>
+            <label>Confirmer le nouveau mot de passe <input asp-for="Confirmation" autocomplete="new-password" required /></label>
+        </div>
+        <div class="actions"><button>Changer le mot de passe</button></div>
+    </form>
+</section>

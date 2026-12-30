@@ -1,0 +1,60 @@
+@page
+@model IndexModel
+@{
+    ViewData["Title"] = "Tableau de bord";
+    ViewData["Data"] = Model.Data;
+    ViewData["Vide"] = "Aucun rendez-vous planifié après aujourd’hui.";
+    var date = DateTime.Today.ToString("dddd d MMMM");
+    var planifies = Model.Data.RendezVous.Count(r => r.Statut == Statuts.Planifie && r.Date >= DateTime.Now);
+}
+<div class="entete">
+    <div>
+        <h1>@(char.ToUpper(date[0]) + date[1..])</h1>
+        <p>@(Model.DuJour.Count switch { 0 => "Aucun rendez-vous aujourd’hui", 1 => "1 rendez-vous aujourd’hui", var n => $"{n} rendez-vous aujourd’hui" })</p>
+    </div>
+    @if (User.PeutGererAccueil()) { <a class="button" asp-page="/RendezVous" asp-route-ajouter="true">Planifier un rendez-vous</a> }
+</div>
+<h2>Planning du jour</h2>
+@if (Model.Medecins.Count == 0)
+{
+    <p class="vide">@(User.EstMedecin() ? "Votre compte n’est lié à aucune fiche de médecin. Contactez un administrateur." : "Ajoutez un médecin pour afficher le planning.")</p>
+}
+else
+{
+<div class="table-wrap" tabindex="0" role="region" aria-label="Planning du jour"><table class="planning" style="min-width:@(170 + 84 * (Model.DerniereHeure - Model.PremiereHeure + 1))px">
+    <thead><tr><th>Médecin</th>@for (var h = Model.PremiereHeure; h <= Model.DerniereHeure; h++) { <th class="@(h == DateTime.Now.Hour ? "maintenant" : null)">@h h</th> }</tr></thead>
+    <tbody>
+    @foreach (var m in Model.Medecins)
+    {
+        <tr>
+            <th scope="row">@m.NomComplet<small>@m.Specialite</small></th>
+            @for (var h = Model.PremiereHeure; h <= Model.DerniereHeure; h++)
+            {
+                <td class="@(h == DateTime.Now.Hour ? "maintenant" : null)">
+                @foreach (var r in Model.DuJour.Where(r => r.MedecinId == m.Id && r.Date.Hour == h))
+                {
+                    var nom = Model.Data.Patients.FirstOrDefault(p => p.Id == r.PatientId)?.NomComplet;
+                    var fait = r.Statut == Statuts.Termine;
+                    <div class="creneau @(fait ? "fait" : null)" title="@r.Motif">
+                        <b>@r.Date.ToString("HH:mm")</b>
+                        @if (User.PeutConsulter(r)) { <a asp-page="/Consultation" asp-route-id="@r.Id" aria-label="Enregistrer la consultation de @nom">@nom</a> }
+                        else if (fait && User.EstMedecin()) { <a asp-page="/Dossier" asp-route-id="@r.PatientId" aria-label="Dossier de @nom">@nom</a> }
+                        else { @nom }
+                        @if (fait) { <small>Terminé</small> }
+                    </div>
+                }
+                </td>
+            }
+        </tr>
+    }
+    </tbody>
+</table></div>
+}
+<h2>Prochains jours</h2>
+<partial name="_RendezVousTable" model="Model.Prochains" />
+<partial name="_Statistiques" model="Model.Statistiques" />
+<dl class="chiffres">
+    <div><dt>Rendez-vous à venir</dt><dd><a asp-page="/RendezVous">@planifies</a></dd></div>
+    <div><dt>@(User.EstMedecin() ? "Mes patients" : "Patients")</dt><dd><a asp-page="/Patients">@Model.Data.Patients.Count</a></dd></div>
+    <div><dt>Médecins</dt><dd><a asp-page="/Medecins">@Model.Data.Medecins.Count</a></dd></div>
+</dl>

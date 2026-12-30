@@ -1,0 +1,42 @@
+@model List<RendezVous>
+@{
+    var data = ViewData["Data"] as CliniqueData ?? new();
+    var actions = ViewData["Actions"] is true;
+    var medecin = !User.EstMedecin();
+    var colonnes = 4 + (medecin ? 1 : 0) + (actions ? 1 : 0);
+}
+@if (Model.Count == 0)
+{
+    <p class="vide">@(ViewData["Vide"] ?? "Aucun rendez-vous à afficher.")</p>
+}
+else
+{
+<div class="table-wrap"><table class="agenda">
+    <thead><tr><th>Heure</th><th>Patient</th>@if (medecin) { <th>Médecin</th> }<th>Motif</th><th>Statut</th>@if (actions) { <th><span class="invisible">Action</span></th> }</tr></thead>
+    @foreach (var jour in Model.GroupBy(r => r.Date.Date))
+    {
+        <tbody>
+        <tr class="jour"><th colspan="@colonnes" scope="rowgroup">@jour.Key.ToString("dddd d MMMM yyyy")</th></tr>
+        @foreach (var r in jour)
+        {
+            var patient = data.Patients.FirstOrDefault(p => p.Id == r.PatientId)?.NomComplet ?? "Inconnu";
+            <tr>
+                <td class="heure">@r.Date.ToString("HH:mm")</td>
+                <td>@patient</td>
+                @if (medecin) { <td>@(data.Medecins.FirstOrDefault(m => m.Id == r.MedecinId)?.NomComplet ?? "Inconnu")</td> }
+                <td class="motif">@r.Motif</td>
+                <td><span class="statut @(r.Statut == Statuts.Annule ? "annule" : r.Statut == Statuts.Termine ? "termine" : "")">@r.Statut</span></td>
+                @if (actions)
+                {
+                    <td class="fin">
+                    @if (User.PeutGererAccueil() && r.Statut == Statuts.Planifie) { <a class="lien" asp-page="/RendezVous" asp-route-annuler="@r.Id" aria-label="Annuler le rendez-vous de @patient">Annuler</a> }
+                    @if (User.PeutConsulter(r)) { <a class="lien" asp-page="/Consultation" asp-route-id="@r.Id" aria-label="Enregistrer la consultation de @patient">Enregistrer la consultation</a> }
+                    @if (User.EstMedecin() && r.Statut == Statuts.Termine) { <a class="lien" asp-page="/Dossier" asp-route-id="@r.PatientId" aria-label="Dossier de @patient">Dossier</a> }
+                    </td>
+                }
+            </tr>
+        }
+        </tbody>
+    }
+</table></div>
+}

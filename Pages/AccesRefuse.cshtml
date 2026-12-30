@@ -1,0 +1,8 @@
+@page
+@{
+    ViewData["Title"] = "Accès refusé";
+    Response.StatusCode = 403;
+}
+<div class="entete"><h1>Accès refusé</h1></div>
+<p>Le rôle @User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value ne permet pas d’ouvrir cette page ou de faire cette action. Un administrateur peut modifier votre rôle.</p>
+<a class="button" asp-page="/Index">Retour au tableau de bord</a>

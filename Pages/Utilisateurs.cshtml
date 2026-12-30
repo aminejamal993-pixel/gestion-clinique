@@ -1,0 +1,83 @@
+@page
+@model UtilisateursModel
+@{ ViewData["Title"] = "Utilisateurs"; }
+<div class="entete">
+    <h1>Utilisateurs</h1>
+    @if (!Model.Ajout && !Model.Edition) { <a class="button" asp-page="/Utilisateurs" asp-route-ajouter="true">Ajouter un compte</a> }
+</div>
+@if (Model.ASupprimer is { } cible)
+{
+    <section class="panel">
+        <h2>Supprimer le compte « @cible.Nom » ?</h2>
+        <p>Cette personne ne pourra plus se connecter. Les patients, médecins et rendez-vous sont conservés.</p>
+        <form method="post" asp-page-handler="Supprimer" class="actions">
+            <input type="hidden" name="nom" value="@cible.Nom" />
+            <button class="danger">Supprimer le compte</button>
+            <a class="button secondary" asp-page="/Utilisateurs">Conserver le compte</a>
+        </form>
+    </section>
+}
+@if (Model.Ajout || Model.Edition)
+{
+    <section class="panel">
+        <h2>@(Model.Edition ? $"Modifier le compte « {Model.Saisie.Nom} »" : "Ajouter un compte")</h2>
+        <form method="post" asp-page-handler="@(Model.Edition ? "Modifier" : null)">
+            <div asp-validation-summary="All" class="errors"></div>
+            <div class="fields">
+                @if (Model.Edition) { <input type="hidden" asp-for="Saisie.Nom" /> }
+                else { <label>Nom d’utilisateur <input asp-for="Saisie.Nom" autocomplete="off" autocapitalize="none" required /></label> }
+                <label>Rôle
+                    <select asp-for="Saisie.Role" required>
+                        <option value="">Choisir un rôle</option>
+                        @foreach (var r in Roles.Tous) { <option value="@r">@r</option> }
+                    </select>
+                </label>
+                <label>Fiche du médecin
+                    <select asp-for="Saisie.MedecinId">
+                        <option value="">Aucune</option>
+                        @foreach (var m in Model.Medecins.OrderBy(m => m.Nom)) { <option value="@m.Id">@m.NomComplet</option> }
+                    </select>
+                    <small>Seulement pour le rôle Médecin</small>
+                </label>
+                <label>@(Model.Edition ? "Nouveau mot de passe" : "Mot de passe")
+                    <input asp-for="Saisie.MotDePasse" autocomplete="new-password" minlength="@CompteStore.LongueurMinimale" required="@(!Model.Edition)" />
+                    <small>@(Model.Edition ? "Laisser vide pour garder l’actuel" : $"Au moins {CompteStore.LongueurMinimale} caractères")</small>
+                </label>
+            </div>
+            <div class="actions">
+                <button>@(Model.Edition ? "Enregistrer les modifications" : "Ajouter le compte")</button>
+                <a class="button secondary" asp-page="/Utilisateurs">@(Model.Edition ? "Annuler" : "Fermer")</a>
+            </div>
+        </form>
+    </section>
+}
+<div class="table-wrap"><table>
+    <thead><tr><th>Utilisateur</th><th>Rôle</th><th>Fiche du médecin</th><th><span class="invisible">Actions</span></th></tr></thead>
+    <tbody>
+    @foreach (var u in Model.Utilisateurs)
+    {
+        <tr>
+            <td><strong>@u.Nom</strong></td>
+            <td><span class="role @(u.Role == Roles.Administrateur ? "administrateur" : u.Role == Roles.Medecin ? "medecin" : "secretaire")">@u.Role</span></td>
+            <td>@Model.Medecins.FirstOrDefault(m => m.Id == u.MedecinId)?.NomComplet</td>
+            <td class="fin">
+            @if (Model.EstMoi(u.Nom)) { <a class="lien" asp-page="/Compte">Mon compte</a> }
+            else
+            {
+                <a class="lien" asp-page="/Utilisateurs" asp-route-modifier="@u.Nom" aria-label="Modifier @u.Nom">Modifier</a>
+                <a class="lien rouge" asp-page="/Utilisateurs" asp-route-supprimer="@u.Nom" aria-label="Supprimer @u.Nom">Supprimer</a>
+            }
+            </td>
+        </tr>
+    }
+    </tbody>
+</table></div>
+<h2>Droits de chaque rôle</h2>
+<div class="table-wrap"><table class="droits">
+    <thead><tr><th>Rôle</th><th>Patients</th><th>Médecins</th><th>Rendez-vous</th><th>Dossiers médicaux</th><th>Utilisateurs</th></tr></thead>
+    <tbody>
+        <tr><th scope="row"><span class="role administrateur">Administrateur</span></th><td>Ajouter, modifier, supprimer</td><td>Ajouter, modifier, supprimer</td><td>Planifier, annuler</td><td>Aucun accès</td><td>Gérer les comptes</td></tr>
+        <tr><th scope="row"><span class="role secretaire">Secrétaire</span></th><td>Ajouter, modifier</td><td>Consulter</td><td>Planifier, annuler</td><td>Aucun accès</td><td>Aucun accès</td></tr>
+        <tr><th scope="row"><span class="role medecin">Médecin</span></th><td>Consulter ses patients</td><td>Consulter</td><td>Consulter les siens</td><td>Consultations et ordonnances</td><td>Aucun accès</td></tr>
+    </tbody>
+</table></div>

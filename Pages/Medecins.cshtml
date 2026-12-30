@@ -1,0 +1,91 @@
+@page
+@model MedecinsModel
+@{
+    ViewData["Title"] = "Médecins";
+    var edition = Model.Saisie.Id != 0;
+}
+<div class="entete">
+    <h1>@ViewData["Title"]</h1>
+    @if (User.EstAdministrateur() && !Model.Formulaire) { <a class="button" asp-page="/Medecins" asp-route-ajouter="true">Ajouter un médecin</a> }
+</div>
+@if (Model.ASupprimer is { } cible)
+{
+    <section class="panel">
+        <h2>Supprimer @cible.NomComplet ?</h2>
+        @if (Model.Terminees > 0)
+        {
+            <p>Suppression impossible : @Model.Terminees consultation(s) enregistrée(s). Le dossier médical doit être conservé.</p>
+            <div class="actions"><a class="button secondary" asp-page="/Medecins">Retour à la liste</a></div>
+        }
+        else if (Model.Planifies > 0)
+        {
+            <p>Suppression impossible : @Model.Planifies rendez-vous planifié(s). Annulez-les d’abord, puis recommencez.</p>
+            <div class="actions">
+                <a class="button secondary" asp-page="/Medecins">Retour à la liste</a>
+                <a class="button secondary" asp-page="/RendezVous">Voir les rendez-vous</a>
+            </div>
+        }
+        else if (Model.CompteLie is not null)
+        {
+            <p>Suppression impossible : le compte « @Model.CompteLie » est lié à ce médecin. Supprimez ce compte ou changez son rôle d’abord.</p>
+            <div class="actions">
+                <a class="button secondary" asp-page="/Medecins">Retour à la liste</a>
+                <a class="button secondary" asp-page="/Utilisateurs">Voir les utilisateurs</a>
+            </div>
+        }
+        else
+        {
+            <p>Cette action est définitive.@(Model.Annules > 0 ? $" {Model.Annules} rendez-vous annulé(s) seront aussi supprimés." : "")</p>
+            <form method="post" asp-page-handler="Supprimer" class="actions">
+                <input type="hidden" name="id" value="@cible.Id" />
+                <button class="danger">Supprimer le médecin</button>
+                <a class="button secondary" asp-page="/Medecins">Conserver le médecin</a>
+            </form>
+        }
+    </section>
+}
+@if (Model.Formulaire)
+{
+<section class="panel">
+    <h2>@(edition ? "Modifier le médecin" : "Ajouter un médecin")</h2>
+    <form method="post" asp-page-handler="@(edition ? "Modifier" : null)">
+        @if (edition) { <input type="hidden" asp-for="Saisie.Id" /> }
+        <div asp-validation-summary="All" class="errors"></div>
+        <div class="fields">
+            <label>Nom <input asp-for="Saisie.Nom" required /></label>
+            <label>Prénom <input asp-for="Saisie.Prenom" required /></label>
+            <label>Spécialité <input asp-for="Saisie.Specialite" required /></label>
+        </div>
+        <div class="actions">
+            <button>@(edition ? "Enregistrer les modifications" : "Ajouter le médecin")</button>
+            <a class="button secondary" asp-page="/Medecins">@(edition ? "Annuler" : "Fermer")</a>
+        </div>
+    </form>
+</section>
+}
+@if (Model.Medecins.Count == 0)
+{
+    <p class="vide">Aucun médecin enregistré.</p>
+}
+else
+{
+<div class="table-wrap"><table>
+    <thead><tr><th>Médecin</th><th>Spécialité</th>@if (User.EstAdministrateur()) { <th><span class="invisible">Actions</span></th> }</tr></thead>
+    <tbody>
+    @foreach (var m in Model.Medecins.OrderBy(m => m.Nom).ThenBy(m => m.Prenom))
+    {
+        <tr>
+            <td><strong>@m.NomComplet</strong></td>
+            <td>@m.Specialite</td>
+            @if (User.EstAdministrateur())
+            {
+                <td class="fin">
+                    <a class="lien" asp-page="/Medecins" asp-route-modifier="@m.Id" aria-label="Modifier @m.NomComplet">Modifier</a>
+                    <a class="lien rouge" asp-page="/Medecins" asp-route-supprimer="@m.Id" aria-label="Supprimer @m.NomComplet">Supprimer</a>
+                </td>
+            }
+        </tr>
+    }
+    </tbody>
+</table></div>
+}
